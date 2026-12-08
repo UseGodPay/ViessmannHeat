@@ -1,0 +1,12 @@
+{
+  "domain": "viessmann_heat",
+  "name": "ViessmannHeat",
+  "codeowners": ["@UseGodPay"],
+  "config_flow": true,
+  "documentation": "https://github.com/UseGodPay/ViessmannHeat",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/UseGodPay/ViessmannHeat/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}
+

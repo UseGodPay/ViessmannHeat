@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "登录菲斯曼互联",
+        "description": "请输入菲斯曼互联 App 的手机号和密码。",
+        "data": {
+          "phone": "手机号",
+          "password": "密码"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新认证菲斯曼账号",
+        "description": "账号 {phone} 的登录凭证已失效，请重新输入密码。",
+        "data": {
+          "password": "密码"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接菲斯曼服务器，请检查网络。",
+      "invalid_auth": "手机号或密码错误。",
+      "unknown": "发生未知错误，请查看日志。"
+    },
+    "abort": {
+      "already_configured": "该账号已经配置过了。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ViessmannHeat 设置",
+        "data": {
+          "scan_interval": "状态轮询间隔（秒）"
+        }
+      }
+    }
+  }
+}

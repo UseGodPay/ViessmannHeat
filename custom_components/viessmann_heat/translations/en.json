@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to Viessmann China",
+        "description": "Enter your Viessmann Connect app phone number and password.",
+        "data": {
+          "phone": "Phone Number",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Viessmann Account",
+        "description": "Credentials for {phone} expired. Please re-enter your password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Viessmann server.",
+      "invalid_auth": "Invalid phone number or password.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "Account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ViessmannHeat Options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  }
+}
