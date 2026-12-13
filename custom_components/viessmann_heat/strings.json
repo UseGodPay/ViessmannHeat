@@ -35,5 +35,41 @@
         }
       }
     }
+  },
+  "entity": {
+    "climate": {
+      "heating": {
+        "name": "供暖",
+        "state": {
+          "heat": "开启",
+          "off": "关闭"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "state": {
+              "heating": "燃烧",
+              "idle": "空闲",
+              "off": "关闭"
+            }
+          }
+        }
+      },
+      "dhw": {
+        "name": "生活热水",
+        "state": {
+          "heat": "开启",
+          "off": "关闭"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "state": {
+              "heating": "燃烧",
+              "idle": "空闲",
+              "off": "关闭"
+            }
+          }
+        }
+      }
+    }
   }
 }

@@ -30,7 +30,7 @@ class ViessmannSensorDescription(SensorEntityDescription):
 SENSORS: tuple[ViessmannSensorDescription, ...] = (
     ViessmannSensorDescription(
         key="chProbe",
-        name="供暖出水温度",
+        name="供暖热水实际温度",
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -39,7 +39,7 @@ SENSORS: tuple[ViessmannSensorDescription, ...] = (
     ),
     ViessmannSensorDescription(
         key="dhwProbe",
-        name="生活热水温度",
+        name="生活热水实际温度",
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,

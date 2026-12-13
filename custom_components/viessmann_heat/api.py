@@ -11,7 +11,7 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession
 
-from .const import BASE_URL, INNER_KEY, USER_AGENT
+from .const import BASE_URL, INNER_KEY, MODE_DHW_OFF, MODE_SUMMER, MODE_WINTER, USER_AGENT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -285,8 +285,20 @@ class ViessmannApiClient:
         )
 
     async def async_set_mode(self, physics_id: str, mode: int) -> dict[str, Any]:
-        """Set boiler mode (15=Summer/DHW only, 20=Winter/Heating+DHW)."""
+        """Set boiler mode (15=Summer/DHW only, 20=Winter/Heating+DHW, 25=DHW off)."""
         return await self._async_request(
             "/api/3/sendToDevice/setMode",
             {"mode": str(int(mode)), "physicsIds": physics_id},
         )
+
+    async def async_set_dhw_enabled(
+        self, physics_id: str, enabled: bool, current_mode: int | None = None
+    ) -> dict[str, Any]:
+        """Enable or disable domestic hot water via setMode."""
+        if not enabled:
+            target_mode = MODE_DHW_OFF
+        elif current_mode == MODE_SUMMER:
+            target_mode = MODE_SUMMER
+        else:
+            target_mode = MODE_WINTER
+        return await self.async_set_mode(physics_id, target_mode)
