@@ -29,14 +29,12 @@ BINARY_SENSORS: tuple[ViessmannBinarySensorDescription, ...] = (
     ViessmannBinarySensorDescription(
         key="fire",
         name="火焰状态",
-        device_class=BinarySensorDeviceClass.HEAT,
         icon="mdi:fire",
         value_fn=lambda d: None if d.get("fire") is None else d.get("fire") == 1,
     ),
     ViessmannBinarySensorDescription(
         key="burner",
         name="燃烧器状态",
-        device_class=BinarySensorDeviceClass.RUNNING,
         icon="mdi:fireplace",
         value_fn=lambda d: None if d.get("burner") is None else d.get("burner") == 1,
     ),
@@ -58,24 +56,17 @@ BINARY_SENSORS: tuple[ViessmannBinarySensorDescription, ...] = (
         ),
     ),
     ViessmannBinarySensorDescription(
-        key="dhwStat",
-        name="热水功能状态",
-        icon="mdi:water-boiler",
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: None if d.get("dhwStat") is None else d.get("dhwStat") == 1,
-    ),
-    ViessmannBinarySensorDescription(
         key="isComfort",
-        name="舒适模式",
-        icon="mdi:sofa",
+        name="节能模式",
+        icon="mdi:leaf",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: (
-            None if d.get("isComfort") is None else d.get("isComfort") == 1
+            None if d.get("isComfort") is None else d.get("isComfort") != 1
         ),
     ),
     ViessmannBinarySensorDescription(
         key="floorHeating",
-        name="地暖模式",
+        name="地暖模式控制",
         icon="mdi:heating-coil",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: (

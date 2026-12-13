@@ -8,7 +8,6 @@ DOMAIN = "viessmann_heat"
 
 PLATFORMS: list[Platform] = [
     Platform.CLIMATE,
-    Platform.WATER_HEATER,
     Platform.SELECT,
     Platform.SWITCH,
     Platform.NUMBER,
@@ -29,6 +28,7 @@ USER_AGENT = "FeiSiMan/5.1.3 (iPhone; iOS 27.2; Scale/3.00)"
 
 MODE_SUMMER = 15  # 夏季模式：仅生活热水，关闭供暖
 MODE_WINTER = 20  # 冬季模式：供暖 + 生活热水
+MODE_DHW_OFF = 25  # 关闭生活热水
 
 MODE_NAMES = {
     MODE_SUMMER: "夏季模式",

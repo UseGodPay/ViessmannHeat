@@ -35,5 +35,41 @@
         }
       }
     }
+  },
+  "entity": {
+    "climate": {
+      "heating": {
+        "name": "Heating",
+        "state": {
+          "heat": "On",
+          "off": "Off"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "state": {
+              "heating": "Burning",
+              "idle": "Idle",
+              "off": "Off"
+            }
+          }
+        }
+      },
+      "dhw": {
+        "name": "Domestic Hot Water",
+        "state": {
+          "heat": "On",
+          "off": "Off"
+        },
+        "state_attributes": {
+          "hvac_action": {
+            "state": {
+              "heating": "Burning",
+              "idle": "Idle",
+              "off": "Off"
+            }
+          }
+        }
+      }
+    }
   }
 }
