@@ -31,7 +31,8 @@
       "init": {
         "title": "ViessmannHeat 设置",
         "data": {
-          "scan_interval": "状态轮询间隔（秒）"
+          "scan_interval": "状态轮询间隔（秒）",
+          "optimistic_hold_minutes": "指令状态保护时长（分钟，0 为关闭）"
         }
       }
     }

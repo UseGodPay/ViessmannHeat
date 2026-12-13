@@ -3,18 +3,36 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import timedelta
 import logging
+import time
 from typing import Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import ViessmannApiClient, ViessmannApiError, ViessmannAuthError
-from .const import DOMAIN
+from .const import (
+    BOILER_LIST_CACHE_SECONDS,
+    DEFAULT_HOLD_MINUTES,
+    DOMAIN,
+    VERIFY_REFRESH_DELAY,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class _PendingOverride:
+    """Tracks an optimistic field override awaiting cloud confirmation."""
+
+    expected: Any
+    expires_at: float
+    stale_values: set[Any] = field(default_factory=set)
 
 
 def _to_float(val: Any) -> float | None:
@@ -43,6 +61,7 @@ class ViessmannDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, A
         hass: HomeAssistant,
         client: ViessmannApiClient,
         scan_interval: int,
+        hold_minutes: int = DEFAULT_HOLD_MINUTES,
     ) -> None:
         super().__init__(
             hass,
@@ -51,11 +70,106 @@ class ViessmannDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, A
             update_interval=timedelta(seconds=scan_interval),
         )
         self.client = client
+        self._hold_seconds: float = max(0, hold_minutes) * 60.0
+        self._raw_cloud_data: dict[str, dict[str, Any]] = {}
+        self._pending_overrides: dict[tuple[str, str], _PendingOverride] = {}
+        self._cached_boilers: dict[str, dict[str, Any]] = {}
+        self._boilers_cached_at: float = 0.0
+        self._refresh_unsub: Callable[[], None] | None = None
+
+    @callback
+    def cancel_pending_refresh(self) -> None:
+        """Cancel any scheduled debounced verification refresh."""
+        if self._refresh_unsub is not None:
+            self._refresh_unsub()
+            self._refresh_unsub = None
+
+    @callback
+    def schedule_delayed_refresh(self, delay: float = VERIFY_REFRESH_DELAY) -> None:
+        """Schedule a single debounced refresh after cloud state settles."""
+        self.cancel_pending_refresh()
+
+        @callback
+        def _refresh_cb(_now) -> None:
+            self._refresh_unsub = None
+            self.hass.async_create_task(self.async_request_refresh())
+
+        self._refresh_unsub = async_call_later(self.hass, delay, _refresh_cb)
+
+    @callback
+    def apply_optimistic_update(
+        self, physics_id: str, updates: dict[str, Any]
+    ) -> None:
+        """Apply optimistic control state with baseline-aware hold and sync."""
+        now = time.monotonic()
+        raw_boiler = self._raw_cloud_data.get(physics_id, {})
+        boiler = (self.data or {}).get(physics_id)
+
+        for key_name, target_value in updates.items():
+            if self._hold_seconds > 0:
+                override_key = (physics_id, key_name)
+                existing = self._pending_overrides.get(override_key)
+                if existing is not None:
+                    if existing.expected != target_value:
+                        existing.stale_values.add(existing.expected)
+                    existing.expected = target_value
+                    existing.expires_at = now + self._hold_seconds
+                else:
+                    baseline = raw_boiler.get(key_name)
+                    stale_values = {baseline} if baseline is not None else set()
+                    self._pending_overrides[override_key] = _PendingOverride(
+                        expected=target_value,
+                        expires_at=now + self._hold_seconds,
+                        stale_values=stale_values,
+                    )
+
+            if boiler is not None:
+                boiler[key_name] = target_value
+
+        if boiler is not None:
+            self.async_update_listeners()
+        self.schedule_delayed_refresh()
+
+    def _reconcile_overrides(
+        self, results: dict[str, dict[str, Any]], now: float
+    ) -> None:
+        """Merge polled cloud data with pending baseline-aware overrides."""
+        self._raw_cloud_data = {pid: dict(data) for pid, data in results.items()}
+
+        for (pid, key_name), override in list(self._pending_overrides.items()):
+            if pid not in results:
+                self._pending_overrides.pop((pid, key_name), None)
+                continue
+
+            cloud_val = results[pid].get(key_name)
+            if cloud_val == override.expected:
+                self._pending_overrides.pop((pid, key_name), None)
+            elif now >= override.expires_at:
+                _LOGGER.debug(
+                    "Optimistic hold expired for %s.%s (cloud=%s, expected=%s)",
+                    pid,
+                    key_name,
+                    cloud_val,
+                    override.expected,
+                )
+                self._pending_overrides.pop((pid, key_name), None)
+            elif cloud_val is None or cloud_val in override.stale_values:
+                results[pid][key_name] = override.expected
+            else:
+                # Cloud value changed to a new non-stale value (e.g. manual panel change)
+                self._pending_overrides.pop((pid, key_name), None)
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         """Fetch latest device list, detail, and live status for every boiler."""
         try:
-            boilers = await self.client.async_get_all_boilers()
+            now = time.monotonic()
+            if (
+                not self._cached_boilers
+                or (now - self._boilers_cached_at) >= BOILER_LIST_CACHE_SECONDS
+            ):
+                self._cached_boilers = await self.client.async_get_all_boilers()
+                self._boilers_cached_at = now
+            boilers = self._cached_boilers
             results: dict[str, dict[str, Any]] = {}
 
             for pid, base_info in boilers.items():
@@ -152,6 +266,7 @@ class ViessmannDataUpdateCoordinator(DataUpdateCoordinator[dict[str, dict[str, A
                     "circutTwoStatus": _to_int(detail.get("circutTwoStatus")),
                 }
 
+            self._reconcile_overrides(results, time.monotonic())
             return results
         except ViessmannAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err

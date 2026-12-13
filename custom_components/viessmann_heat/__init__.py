@@ -9,15 +9,16 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
 from .api import ViessmannApiClient
 from .const import (
+    CONF_HOLD_MINUTES,
     CONF_PASSWORD,
     CONF_PHONE,
     CONF_SCAN_INTERVAL,
+    DEFAULT_HOLD_MINUTES,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     PLATFORMS,
@@ -97,12 +98,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ViessmannConfigEntry) ->
     )
 
     scan_interval = entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-    coordinator = ViessmannDataUpdateCoordinator(hass, client, scan_interval)
+    hold_minutes = entry.options.get(CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES)
+    coordinator = ViessmannDataUpdateCoordinator(
+        hass, client, scan_interval, hold_minutes
+    )
     await coordinator.async_config_entry_first_refresh()
 
     _async_migrate_entities(hass, entry)
 
     entry.runtime_data = coordinator
+    entry.async_on_unload(coordinator.cancel_pending_refresh)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -156,21 +161,11 @@ class ViessmannBaseEntity(CoordinatorEntity[ViessmannDataUpdateCoordinator]):
         )
 
     async def async_set_dhw_enabled(self, enabled: bool) -> None:
-        """Enable or disable domestic hot water and notify listeners."""
+        """Enable or disable domestic hot water and apply optimistic state."""
         current_mode = self.boiler_data.get("mode")
         await self.coordinator.client.async_set_dhw_enabled(
             self._physics_id, enabled, current_mode
         )
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["dhwStat"] = 1 if enabled else 0
-            self.coordinator.async_update_listeners()
-        self.schedule_delayed_refresh()
-
-    def schedule_delayed_refresh(self, delay: float = 5.0) -> None:
-        """Schedule a coordinator refresh after cloud state settles."""
-
-        @callback
-        def _refresh_cb(_now) -> None:
-            self.hass.async_create_task(self.coordinator.async_request_refresh())
-
-        async_call_later(self.hass, delay, _refresh_cb)
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"dhwStat": 1 if enabled else 0}
+        )

@@ -31,7 +31,8 @@
       "init": {
         "title": "ViessmannHeat Options",
         "data": {
-          "scan_interval": "Polling interval (seconds)"
+          "scan_interval": "Polling interval (seconds)",
+          "optimistic_hold_minutes": "Optimistic state hold duration (minutes, 0 to disable)"
         }
       }
     }
