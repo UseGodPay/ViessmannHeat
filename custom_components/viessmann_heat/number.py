@@ -53,10 +53,9 @@ class ViessmannChTargetNumber(ViessmannBaseEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.client.async_set_ch_temp(self._physics_id, value)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["chSet"] = float(round(value))
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"chSet": float(round(value))}
+        )
 
 
 class ViessmannDhwTargetNumber(ViessmannBaseEntity, NumberEntity):
@@ -87,7 +86,6 @@ class ViessmannDhwTargetNumber(ViessmannBaseEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.client.async_set_dhw_temp(self._physics_id, value)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["dhwSet"] = float(round(value))
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"dhwSet": float(round(value))}
+        )

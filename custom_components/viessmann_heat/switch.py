@@ -47,17 +47,15 @@ class ViessmannHeatingSwitch(ViessmannBaseEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.coordinator.client.async_set_mode(self._physics_id, MODE_WINTER)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["mode"] = MODE_WINTER
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"mode": MODE_WINTER}
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.client.async_set_mode(self._physics_id, MODE_SUMMER)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["mode"] = MODE_SUMMER
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"mode": MODE_SUMMER}
+        )
 
 
 class ViessmannDhwSwitch(ViessmannBaseEntity, SwitchEntity):

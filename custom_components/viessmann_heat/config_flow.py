@@ -18,11 +18,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import ViessmannApiClient, ViessmannApiError, ViessmannAuthError
 from .const import (
+    CONF_HOLD_MINUTES,
     CONF_PASSWORD,
     CONF_PHONE,
     CONF_SCAN_INTERVAL,
+    DEFAULT_HOLD_MINUTES,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    MAX_HOLD_MINUTES,
     MIN_SCAN_INTERVAL,
 )
 
@@ -138,6 +141,9 @@ class ViessmannHeatOptionsFlow(OptionsFlow):
         current_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
+        current_hold = self.config_entry.options.get(
+            CONF_HOLD_MINUTES, DEFAULT_HOLD_MINUTES
+        )
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -145,6 +151,9 @@ class ViessmannHeatOptionsFlow(OptionsFlow):
                     vol.Required(
                         CONF_SCAN_INTERVAL, default=current_interval
                     ): vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL, max=300)),
+                    vol.Required(
+                        CONF_HOLD_MINUTES, default=current_hold
+                    ): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_HOLD_MINUTES)),
                 }
             ),
         )

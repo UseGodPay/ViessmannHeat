@@ -98,19 +98,17 @@ class ViessmannBoilerClimate(_ViessmannBaseClimate):
         if temp is None:
             return
         await self.coordinator.client.async_set_ch_temp(self._physics_id, float(temp))
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["chSet"] = float(round(temp))
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"chSet": float(round(temp))}
+        )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Switch between Winter (HEAT) and Summer (OFF heating)."""
         target_mode = MODE_SUMMER if hvac_mode == HVACMode.OFF else MODE_WINTER
         await self.coordinator.client.async_set_mode(self._physics_id, target_mode)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["mode"] = target_mode
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"mode": target_mode}
+        )
 
 
 class ViessmannDhwClimate(_ViessmannBaseClimate):
@@ -159,10 +157,9 @@ class ViessmannDhwClimate(_ViessmannBaseClimate):
         if temp is None:
             return
         await self.coordinator.client.async_set_dhw_temp(self._physics_id, float(temp))
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["dhwSet"] = float(round(temp))
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"dhwSet": float(round(temp))}
+        )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Enable or disable domestic hot water."""

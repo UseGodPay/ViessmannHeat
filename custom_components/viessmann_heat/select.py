@@ -50,7 +50,6 @@ class ViessmannModeSelect(ViessmannBaseEntity, SelectEntity):
         if target_mode is None:
             return
         await self.coordinator.client.async_set_mode(self._physics_id, target_mode)
-        if self._physics_id in self.coordinator.data:
-            self.coordinator.data[self._physics_id]["mode"] = target_mode
-            self.async_write_ha_state()
-        self.schedule_delayed_refresh()
+        self.coordinator.apply_optimistic_update(
+            self._physics_id, {"mode": target_mode}
+        )
